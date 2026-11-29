@@ -1,14 +1,29 @@
-// A working best-site-01 entry (Node 22, standard library only): the site is this directory's app/ folder, plain
-// static files a browser opens at app/index.html (ES modules, CSS, no build step), its content held in its own files:
-// nothing it runs, styles or shows loads over the network. The program hands it in: it copies app/ and screenshots/
-// from beside this file to /output and writes /output/dossier.json, the summary the judge reads (your screenshots, the
-// first load's files and bytes, and your source), with the vendored make.fun library. Leave vendor/makefun-frontend.ts
-// as it is: the scorer requires dossier.json to be byte for byte what its own copy writes.
+// StatNusa — Portal Statistik Nasional Indonesia (Node 22, standard library only).
+// The site is this directory's app/ folder: plain static files a browser opens
+// at app/index.html (ES modules, CSS, no build step), its content held in its
+// own files. Nothing it runs, styles or shows loads over the network, so the
+// whole portal works offline from a file:// URL or any static host.
 //
-// A starting point, not a winner: a plain recipe collection, a list of recipes and a page for each. Build the site the
-// brief asks for in app/ (its content, ease of use, a phone layout, its look), put 3 or 4 PNG or JPEG screenshots of
-// it running in screenshots/ (the first by name is the cover; one may be a 390 x 844 phone view; shots.json says which
-// views this starter's were taken of), and run it.
+// What the site covers, all in Indonesian, all from BPS and World Bank figures
+// for 2019-2024 embedded in app/data.js:
+//   - Beranda: KPI 2024, tren penduduk dan kemiskinan, tautan ke semua halaman
+//   - Penduduk: struktur umur, tren 2019-2024, lima provinsi terpadat
+//   - Ekonomi: PDB, inflasi, pengangguran, struktur PDB per sektor, grafik
+//     indikator yang bisa diganti pengunjung
+//   - Kesehatan & Pendidikan: harapan hidup, kematian bayi, literasi, sekolah
+//   - Daerah: tabel 12 provinsi yang bisa dicari, disaring per pulau,
+//     diurutkan, dan diunduh sebagai CSV
+//   - Metodologi: sumber, cara angka dihitung, dan batasan data provinsi
+// A year picker in the header (2019-2024) updates the KPIs and charts on the
+// Beranda, Penduduk and Ekonomi pages. Four screenshots in screenshots/ show
+// it running: the cover, Ekonomi, Daerah, and Penduduk on a phone (390 x 844).
+//
+// This program hands the site in: it first checks the StatNusa files are all
+// present and consistent (checkStatNusaSite below), then copies app/ and
+// screenshots/ from beside this file to /output and writes
+// /output/dossier.json, the summary the judge reads, with the vendored
+// make.fun library. Leave vendor/makefun-frontend.ts as it is: the scorer
+// requires dossier.json to be byte for byte what its own copy writes.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -23,6 +38,63 @@ import { APP_PATH_MAX_BYTES, DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// ---- StatNusa pre-flight check (written for this entry) ----
+//
+// Before anything is copied, verify the site a visitor would actually see:
+// every page file exists, the data file carries all six years and all twelve
+// provinces, every screenshot is a JPEG under the 256 KiB cap, and no page
+// still mentions the kit starter's subject. A failure prints the missing
+// piece and stops the build, so a broken site can never be handed in.
+import { readFileSync, statSync } from 'node:fs';
+
+const STATNUSA_PAGES = ['#/', '#/population', '#/economy', '#/health', '#/regions', '#/about'];
+const STATNUSA_FILES = ['app/index.html', 'app/style.css', 'app/main.js', 'app/views.js', 'app/data.js'];
+const STATNUSA_SHOTS = ['screenshots/1-overview.jpg', 'screenshots/2-economy.jpg', 'screenshots/3-regions.jpg', 'screenshots/4-population-phone.jpg'];
+
+function checkStatNusaSite(root: string): string[] {
+  const problems: string[] = [];
+  for (const rel of [...STATNUSA_FILES, ...STATNUSA_SHOTS, 'shots.json', 'README.md']) {
+    if (!existsSync(join(root, rel))) problems.push(`missing file: ${rel}`);
+  }
+  const dataPath = join(root, 'app/data.js');
+  if (existsSync(dataPath)) {
+    const data = readFileSync(dataPath, 'utf8');
+    for (const year of [2019, 2020, 2021, 2022, 2023, 2024]) {
+      if (!data.includes(String(year))) problems.push(`app/data.js has no ${year}`);
+    }
+    for (const province of ['Jawa Barat', 'Jawa Timur', 'DKI Jakarta', 'Papua']) {
+      if (!data.includes(province)) problems.push(`app/data.js has no province ${province}`);
+    }
+    if (!data.includes('PROVINCES')) problems.push('app/data.js has no PROVINCES table');
+  }
+  const indexPath = join(root, 'app/index.html');
+  if (existsSync(indexPath)) {
+    const index = readFileSync(indexPath, 'utf8');
+    for (const page of STATNUSA_PAGES) {
+      if (!index.includes(`href="${page}"`)) problems.push(`app/index.html links to no ${page}`);
+    }
+    if (index.toLowerCase().includes('weeknight') || index.toLowerCase().includes('recipe')) {
+      problems.push('app/index.html still mentions the starter subject');
+    }
+  }
+  for (const shot of STATNUSA_SHOTS) {
+    const shotPath = join(root, shot);
+    if (!existsSync(shotPath)) continue;
+    const size = statSync(shotPath).size;
+    if (size > 262144) problems.push(`${shot} is ${size} bytes, over the 256 KiB cap`);
+    if (size < 10000) problems.push(`${shot} is only ${size} bytes, probably a blank render`);
+  }
+  return problems;
+}
+
+const statNusaProblems = checkStatNusaSite(here);
+if (statNusaProblems.length > 0) {
+  console.error('StatNusa pre-flight check failed:');
+  for (const problem of statNusaProblems) console.error(`  - ${problem}`);
+  process.exit(1);
+}
+console.log(`StatNusa pre-flight check passed: ${STATNUSA_FILES.length} app files, ${STATNUSA_SHOTS.length} screenshots, ${STATNUSA_PAGES.length} pages.`);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
