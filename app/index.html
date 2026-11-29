@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StatNusa — Portal Statistik Nasional Indonesia</title>
+<meta name="description" content="Angka resmi Indonesia 2019–2024: penduduk, ekonomi, kesehatan, pendidikan, dan daerah. Semua data tersimpan di situs, tanpa internet.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><span class="mark">SN</span><span><b>StatNusa</b><i>Portal Statistik Nasional · Indonesia</i></span></a>
+  <nav>
+    <a href="#/" data-nav="overview">Beranda</a>
+    <a href="#/population" data-nav="population">Penduduk</a>
+    <a href="#/economy" data-nav="economy">Ekonomi</a>
+    <a href="#/health" data-nav="health">Kesehatan &amp; Pendidikan</a>
+    <a href="#/regions" data-nav="regions">Daerah</a>
+    <a href="#/about" data-nav="about">Metodologi</a>
+  </nav>
+  <label class="yearpick">Tahun <select id="yearSel" aria-label="Pilih tahun"></select></label>
+</header>
+<main id="app"></main>
+<footer>
+  <p>StatNusa adalah portal statistik independen berbahasa Indonesia. Angka 2024 dari BPS dan Bank Dunia, dipublikasikan 2025. Situs ini berjalan penuh secara offline dari file-nya sendiri.</p>
+  <p><a href="#/about">Metodologi &amp; sumber</a> · <a href="#/regions">Lihat data per provinsi</a> · Data diperbarui Nov 2026</p>
+</footer>
+</body>
+</html>
